@@ -1,0 +1,11 @@
+# Secrets - never commit these
+.env
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Your own PDFs (add them locally, do not upload)
+*.pdf
