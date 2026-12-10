@@ -1,50 +1,91 @@
-# PDF Q&A Chatbot (RAG Pipeline)
+# PDF Q&A Chatbot (RAG)
 
-A PDF question-answering app using Retrieval-Augmented Generation (RAG) with the Gemini API and LangChain. It includes a Streamlit chat interface with multi-turn conversation and a simple command-line script.
+A chatbot that answers questions about your PDF documents. It uses Retrieval-Augmented Generation (RAG): the PDF is split into chunks, embedded and stored in ChromaDB, and the most relevant chunks are sent to a Gemini model to produce an answer grounded in the document.
 
-## How it works
-1. Loads a PDF with `PyPDFLoader`
-2. Splits it into chunks (1000 characters, 200 overlap) with `RecursiveCharacterTextSplitter`
-3. Creates embeddings with Gemini embeddings and stores them in an in-memory vector store
-4. Finds the 2 most similar chunks to the question (similarity search)
-5. Sends those chunks plus the question to a Gemini model, which answers from the provided context
+## Features
 
-## Tech stack
-Python, Streamlit, LangChain, Gemini API (embeddings + chat model), InMemoryVectorStore, PyPDF
+- Upload PDFs and ask questions in a chat interface (Streamlit)
+- Persistent vector storage with ChromaDB, so a PDF is embedded only once and reused after restarts
+- Multi-document search, with the option to choose which PDFs to search
+- Source citations: every answer shows the file name and page number it came from
+- Chat history is passed to the model for follow-up questions
+- Command-line version for quick testing
+
+## Tech Stack
+
+Python, LangChain, Google Gemini API (embeddings and chat), ChromaDB, Streamlit, PyPDF
+
+## How It Works
+
+1. **Load:** the PDF is read page by page with PyPDF.
+2. **Chunk:** the text is split into chunks of 1000 characters with 200 overlap.
+3. **Embed and store:** each chunk is embedded with `gemini-embedding-001` and saved in ChromaDB with its file name and page number.
+4. **Retrieve:** the question is embedded and the most similar chunks are found by similarity search.
+5. **Generate:** the retrieved chunks and the question are sent to a Gemini chat model, which answers using only that context.
+
+## Project Structure
+
+```
+.
+├── app.py             # Command-line version
+├── streamlit_app.py         # Streamlit web app
+├── requirements.txt
+├── .env.example       # Example environment file
+├── .gitignore
+└── food.pdf           # Sample PDF (optional)
+```
 
 ## Setup
-```bash
-git clone https://github.com/<your-username>/pdf-qa-rag.git
-cd pdf-qa-rag
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -r requirements.txt
+
+1. Clone the repository and open the folder:
+   ```
+   git clone https://github.com/harshathv/pdf-qa-rag.git
+   cd pdf-qa-rag
+   ```
+
+2. Install the dependencies:
+   ```
+   pip install -r requirements.txt
+   ```
+
+3. Get a free API key from [Google AI Studio](https://aistudio.google.com) and create a `.env` file in the project folder:
+   ```
+   GOOGLE_API_KEY=your_key_here
+   ```
+
+## Usage
+
+**Web app:**
 ```
-
-1. Get a free API key from Google AI Studio.
-2. Copy `.env.example` to `.env` and put your key in it:
-   ```
-   GOOGLE_API_KEY=your_gemini_api_key_here
-   ```
-3. For the command-line script only, put a PDF in the folder named `food.pdf`. The Streamlit app lets you upload any PDF from the browser.
-
-## Run the Streamlit app
-```bash
 streamlit run streamlit_app.py
 ```
-Upload a PDF in the sidebar, click **Process PDF**, then ask questions in the chat. Follow-up questions use the recent conversation, and each answer shows the source pages and text it used. Answers are limited to the document; if the answer is not in the PDF, the bot says so.
+Open the address shown in the terminal (usually http://localhost:8501), upload a PDF, click "Process PDF" and start asking questions.
 
-## Run the simple script
-```bash
+**Command line:**
+```
 python app.py
 ```
-This reads `food.pdf` and answers the single `query` set in the file.
+Edit `PDF_PATH` and `query` in `app.py` to use your own PDF and question.
 
-## Files
-- `streamlit_app.py`: Streamlit chat app (upload PDF, multi-turn chat, sources)
-- `app.py`: minimal command-line version
-- `requirements.txt`, `.env.example`, `.gitignore`
+## Configuration
+
+You can change the models in the Streamlit sidebar, or set these values in `.env`:
+
+```
+EMBEDDING_MODEL=gemini-embedding-001
+CHAT_MODEL=gemini-2.5-flash
+```
+
+If you change the embedding model or the chunk size, delete the `chroma_db` folder and index your PDFs again.
 
 ## Notes
-- If you get a "model not found" error, check the current model names in the Gemini API docs and update the embedding and chat model names in `app.py`.
-- `.env` and PDF files are excluded by `.gitignore`, so your API key is never uploaded.
+
+- The `chroma_db` folder is created automatically on the first run. It is not included in the repository.
+- Never commit your `.env` file, because it contains your API key.
+- Free-tier Gemini API requests may be used by Google to improve its products, so avoid uploading confidential documents.
+
+## Possible Improvements
+
+- Evaluation set to measure retrieval and answer quality
+- Support for more file types (DOCX, TXT)
+- Deployment on Streamlit Community Cloud
